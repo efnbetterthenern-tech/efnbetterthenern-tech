@@ -1,0 +1,340 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  #app { font-family: var(--font-sans); padding: 1.5rem 1rem; max-width: 640px; margin: 0 auto; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  h1 { font-size: 22px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 0.5rem; }
+  p { font-size: 15px; color: var(--color-text-secondary); line-height: 1.6; }
+
+  .grade-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 1.5rem 0; }
+  .grade-btn {
+    padding: 14px 0; border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md); background: var(--color-background-primary);
+    font-size: 14px; font-weight: 500; color: var(--color-text-primary);
+    cursor: pointer; transition: background 0.15s, border-color 0.15s;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .grade-btn:hover { background: var(--color-background-secondary); }
+  .grade-btn.selected { border: 2px solid #534AB7; color: #534AB7; background: #EEEDFE; }
+  .grade-btn .gl { font-size: 20px; font-weight: 500; }
+  .grade-btn .gls { font-size: 11px; color: var(--color-text-tertiary); font-weight: 400; }
+  .grade-btn.selected .gls { color: #534AB7; }
+
+  .start-btn {
+    width: 100%; padding: 14px; background: #534AB7; color: #fff;
+    border: none; border-radius: var(--border-radius-md); font-size: 15px;
+    font-weight: 500; cursor: pointer; margin-top: 0.5rem; transition: opacity 0.15s;
+  }
+  .start-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .start-btn:not(:disabled):hover { opacity: 0.9; }
+
+  .timer-ring { display: flex; justify-content: center; margin: 1.5rem 0 1rem; }
+  svg#timer-svg circle { transition: stroke-dashoffset 1s linear; }
+
+  .word-display {
+    text-align: center; font-size: 28px; font-weight: 500;
+    color: var(--color-text-primary); margin: 0.5rem 0 0.25rem; letter-spacing: 2px;
+  }
+  .hint-text { text-align: center; font-size: 13px; color: var(--color-text-tertiary); margin-bottom: 1rem; }
+  .grade-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 99px;
+    background: #EEEDFE; color: #3C3489; font-size: 12px; font-weight: 500; margin-bottom: 1rem;
+  }
+  .spell-input {
+    width: 100%; padding: 14px 16px; font-size: 20px; text-align: center;
+    border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md);
+    background: var(--color-background-primary); color: var(--color-text-primary);
+    outline: none; letter-spacing: 2px;
+  }
+  .spell-input:focus { border: 1.5px solid #534AB7; }
+  .spell-input.correct { border: 2px solid #1D9E75; background: #E1F5EE; }
+  .spell-input.incorrect { border: 2px solid #E24B4A; background: #FCEBEB; }
+
+  .submit-btn {
+    width: 100%; padding: 13px; background: #534AB7; color: #fff;
+    border: none; border-radius: var(--border-radius-md); font-size: 15px;
+    font-weight: 500; cursor: pointer; margin-top: 12px; transition: opacity 0.15s;
+  }
+  .submit-btn:hover { opacity: 0.9; }
+
+  .feedback-msg { text-align: center; font-size: 15px; margin-top: 10px; min-height: 24px; font-weight: 500; }
+  .feedback-msg.ok { color: #0F6E56; }
+  .feedback-msg.bad { color: #A32D2D; }
+
+  .progress-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+  .q-counter { font-size: 13px; color: var(--color-text-secondary); }
+  .score-badge { background: #EEEDFE; color: #3C3489; padding: 4px 12px; border-radius: 99px; font-size: 13px; font-weight: 500; }
+
+  .results-card {
+    background: var(--color-background-secondary); border-radius: var(--border-radius-lg);
+    padding: 1.5rem; margin: 1.5rem 0;
+  }
+  .big-score { text-align: center; font-size: 48px; font-weight: 500; color: #534AB7; }
+  .score-label { text-align: center; font-size: 14px; color: var(--color-text-secondary); margin-top: 4px; }
+  .result-list { margin-top: 1.25rem; display: flex; flex-direction: column; gap: 8px; }
+  .result-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; border-radius: var(--border-radius-md);
+    background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary);
+    font-size: 14px;
+  }
+  .result-item .rword { font-weight: 500; letter-spacing: 1px; color: var(--color-text-primary); }
+  .result-item .rgrade { font-size: 11px; color: var(--color-text-tertiary); }
+  .result-item .rstatus { font-size: 18px; }
+  .result-item .ryour { font-size: 12px; color: var(--color-text-secondary); }
+  .play-again-btn {
+    width: 100%; padding: 13px; background: #534AB7; color: #fff;
+    border: none; border-radius: var(--border-radius-md); font-size: 15px;
+    font-weight: 500; cursor: pointer; margin-top: 0.5rem; transition: opacity 0.15s;
+  }
+  .play-again-btn:hover { opacity: 0.9; }
+  .change-grade-btn {
+    width: 100%; padding: 11px; background: transparent; color: var(--color-text-secondary);
+    border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md);
+    font-size: 14px; cursor: pointer; margin-top: 8px; transition: background 0.15s;
+  }
+  .change-grade-btn:hover { background: var(--color-background-secondary); }
+
+  .timeout-notice { text-align: center; font-size: 13px; color: #A32D2D; font-weight: 500; margin-top: 8px; }
+</style>
+
+<div id="app">
+  <div id="screen-home" class="screen active">
+    <h2 class="sr-only">Spelling challenge game — pick a grade level to start</h2>
+    <h1>Spelling challenge</h1>
+    <p style="margin-top:6px">Pick a grade level, then spell each word within 10 seconds. Good luck!</p>
+    <div class="grade-grid" id="grade-grid"></div>
+    <button class="start-btn" id="start-btn" disabled>Choose a grade to start</button>
+  </div>
+
+  <div id="screen-game" class="screen">
+    <div class="progress-row">
+      <span class="q-counter" id="q-counter">Word 1 of 10</span>
+      <span class="score-badge" id="score-badge">Score: 0</span>
+    </div>
+    <div class="timer-ring">
+      <svg id="timer-svg" width="90" height="90" viewBox="0 0 90 90">
+        <circle cx="45" cy="45" r="38" fill="none" stroke="var(--color-border-tertiary)" stroke-width="5"/>
+        <circle id="timer-arc" cx="45" cy="45" r="38" fill="none" stroke="#534AB7"
+          stroke-width="5" stroke-linecap="round"
+          stroke-dasharray="238.76" stroke-dashoffset="0"
+          transform="rotate(-90 45 45)"/>
+        <text id="timer-text" x="45" y="51" text-anchor="middle" font-size="22" font-weight="500" fill="#534AB7">10</text>
+      </svg>
+    </div>
+    <div style="text-align:center; margin-bottom:8px">
+      <span class="grade-badge" id="game-grade-badge">Grade 3</span>
+    </div>
+    <div class="word-display" id="word-display">_ _ _ _ _</div>
+    <div class="hint-text" id="hint-text">Listen, then type the word</div>
+    <input class="spell-input" id="spell-input" type="text" placeholder="type here…" autocomplete="off" autocorrect="off" spellcheck="false"/>
+    <button class="submit-btn" id="submit-btn">Submit</button>
+    <div class="feedback-msg" id="feedback-msg"></div>
+    <div class="timeout-notice" id="timeout-notice"></div>
+  </div>
+
+  <div id="screen-results" class="screen">
+    <h1>Round complete!</h1>
+    <div class="results-card">
+      <div class="big-score" id="final-score">0/10</div>
+      <div class="score-label" id="score-label">Nice try — keep practicing!</div>
+      <div class="result-list" id="result-list"></div>
+    </div>
+    <button class="play-again-btn" id="play-again-btn">Play again (same grade)</button>
+    <button class="change-grade-btn" id="change-grade-btn">Change grade level</button>
+  </div>
+</div>
+
+<script>
+const WORDS = {
+  1: ["cat","dog","run","big","sun","hat","cup","sit","hop","red","map","wet","fun","log","bus","pin","jam","top","bed","van"],
+  2: ["jump","frog","trip","clap","grin","swim","plan","drop","slim","flat","grip","plus","spin","club","drum","flag","plot","stem","twin","snap"],
+  3: ["brave","clock","frost","grade","plant","prize","stove","trick","whale","shrug","blend","clump","crisp","globe","shelf","squint","twirl","draft","brush","drift"],
+  4: ["advise","bridge","cattle","design","finger","gossip","insult","jigsaw","kitten","launch","mirror","napkin","oyster","palace","racket","saddle","temple","violin","walnut","zipper"],
+  5: ["abolish","ancient","blossom","capture","costume","detach","elegant","fantasy","glimpse","harvest","isolate","jealous","kinship","lengthy","mission","neglect","observe","pattern","quartz","release"],
+  6: ["abstract","alchemy","blizzard","coherent","diligent","emphasis","fracture","gracious","humidity","innocent","jealousy","kindness","lenient","mystical","nutrient","obstacle","patience","quarrel","rivalry","synonym"],
+  7: ["abbreviate","accomplish","beneficial","conscience","demonstrate","eloquence","fortitude","gratitude","hypothesis","illuminate","journalism","knowledgeable","legitimate","magnificent","negligible","ominous","participate","quarantine","resilience","sufficient"],
+  8: ["acquiesce","ambiguous","benevolent","circumspect","dilapidated","euphemism","flamboyant","garrulous","hypocritical","idiosyncratic","juxtapose","kaleidoscope","luminescent","meticulous","nonchalant","ostentatious","posthumous","quintessential","rambunctious","superfluous"]
+};
+
+const GRADE_LABELS = {1:"1st",2:"2nd",3:"3rd",4:"4th",5:"5th",6:"6th",7:"7th",8:"8th"};
+const TOTAL_WORDS = 10;
+
+let selectedGrade = null;
+let queue = [];
+let currentIdx = 0;
+let score = 0;
+let results = [];
+let timerInterval = null;
+let timeLeft = 10;
+let answered = false;
+let currentWord = "";
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function shuffle(arr) {
+  return [...arr].sort(() => Math.random() - 0.5);
+}
+
+function buildGradeGrid() {
+  const grid = document.getElementById('grade-grid');
+  for (let g = 1; g <= 8; g++) {
+    const btn = document.createElement('button');
+    btn.className = 'grade-btn';
+    btn.dataset.grade = g;
+    btn.innerHTML = `<span class="gl">${GRADE_LABELS[g]}</span><span class="gls">Grade ${g}</span>`;
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.grade-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedGrade = g;
+      const startBtn = document.getElementById('start-btn');
+      startBtn.disabled = false;
+      startBtn.textContent = `Start grade ${g} →`;
+    });
+    grid.appendChild(btn);
+  }
+}
+
+function startGame() {
+  queue = shuffle(WORDS[selectedGrade]).slice(0, TOTAL_WORDS);
+  currentIdx = 0;
+  score = 0;
+  results = [];
+  loadWord();
+  show('screen-game');
+}
+
+function loadWord() {
+  answered = false;
+  timeLeft = 10;
+  currentWord = queue[currentIdx];
+
+  document.getElementById('q-counter').textContent = `Word ${currentIdx + 1} of ${TOTAL_WORDS}`;
+  document.getElementById('score-badge').textContent = `Score: ${score}`;
+  document.getElementById('game-grade-badge').textContent = `Grade ${selectedGrade}`;
+  document.getElementById('word-display').textContent = '?????';
+  document.getElementById('hint-text').textContent = `Spell the word — ${currentWord.length} letters`;
+  document.getElementById('spell-input').value = '';
+  document.getElementById('spell-input').className = 'spell-input';
+  document.getElementById('spell-input').disabled = false;
+  document.getElementById('feedback-msg').textContent = '';
+  document.getElementById('feedback-msg').className = 'feedback-msg';
+  document.getElementById('timeout-notice').textContent = '';
+  document.getElementById('submit-btn').disabled = false;
+
+  updateArc(10);
+  document.getElementById('timer-text').textContent = '10';
+  document.getElementById('timer-arc').style.stroke = '#534AB7';
+
+  if ('speechSynthesis' in window) {
+    const utt = new SpeechSynthesisUtterance(currentWord);
+    utt.rate = 0.85;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(utt);
+  }
+
+  setTimeout(() => document.getElementById('spell-input').focus(), 100);
+
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    document.getElementById('timer-text').textContent = timeLeft;
+    updateArc(timeLeft);
+    if (timeLeft <= 3) document.getElementById('timer-arc').style.stroke = '#E24B4A';
+    else if (timeLeft <= 6) document.getElementById('timer-arc').style.stroke = '#EF9F27';
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      if (!answered) timeOut();
+    }
+  }, 1000);
+}
+
+function updateArc(t) {
+  const circ = 238.76;
+  const offset = circ * (1 - t / 10);
+  document.getElementById('timer-arc').style.strokeDashoffset = offset;
+}
+
+function timeOut() {
+  answered = true;
+  document.getElementById('spell-input').disabled = true;
+  document.getElementById('submit-btn').disabled = true;
+  document.getElementById('word-display').textContent = currentWord;
+  document.getElementById('timeout-notice').textContent = "⏰ Time's up!";
+  document.getElementById('spell-input').className = 'spell-input incorrect';
+  results.push({ word: currentWord, yours: document.getElementById('spell-input').value || '(blank)', correct: false });
+  setTimeout(nextWord, 1800);
+}
+
+function checkAnswer() {
+  if (answered) return;
+  const input = document.getElementById('spell-input').value.trim().toLowerCase();
+  if (!input) return;
+  answered = true;
+  clearInterval(timerInterval);
+  document.getElementById('spell-input').disabled = true;
+  document.getElementById('submit-btn').disabled = true;
+
+  const correct = input === currentWord.toLowerCase();
+  if (correct) {
+    score++;
+    document.getElementById('spell-input').className = 'spell-input correct';
+    document.getElementById('feedback-msg').textContent = '✓ Correct!';
+    document.getElementById('feedback-msg').className = 'feedback-msg ok';
+    document.getElementById('word-display').textContent = currentWord;
+  } else {
+    document.getElementById('spell-input').className = 'spell-input incorrect';
+    document.getElementById('feedback-msg').textContent = `✗ It's "${currentWord}"`;
+    document.getElementById('feedback-msg').className = 'feedback-msg bad';
+    document.getElementById('word-display').textContent = currentWord;
+  }
+  results.push({ word: currentWord, yours: input, correct });
+  setTimeout(nextWord, 1600);
+}
+
+function nextWord() {
+  currentIdx++;
+  if (currentIdx >= TOTAL_WORDS) showResults();
+  else loadWord();
+}
+
+function showResults() {
+  document.getElementById('final-score').textContent = `${score}/${TOTAL_WORDS}`;
+  const pct = (score / TOTAL_WORDS) * 100;
+  let label = pct >= 90 ? "Outstanding! Perfect speller!" : pct >= 70 ? "Great work — well done!" : pct >= 50 ? "Good effort — keep practicing!" : "Keep going — you'll improve!";
+  document.getElementById('score-label').textContent = label;
+
+  const list = document.getElementById('result-list');
+  list.innerHTML = '';
+  results.forEach(r => {
+    const div = document.createElement('div');
+    div.className = 'result-item';
+    div.innerHTML = `
+      <div>
+        <div class="rword">${r.word}</div>
+        ${!r.correct ? `<div class="ryour">You wrote: ${r.yours}</div>` : ''}
+      </div>
+      <span class="rstatus">${r.correct ? '✅' : '❌'}</span>
+    `;
+    list.appendChild(div);
+  });
+
+  show('screen-results');
+}
+
+document.getElementById('start-btn').addEventListener('click', startGame);
+document.getElementById('submit-btn').addEventListener('click', checkAnswer);
+document.getElementById('spell-input').addEventListener('keydown', e => { if (e.key === 'Enter') checkAnswer(); });
+document.getElementById('play-again-btn').addEventListener('click', startGame);
+document.getElementById('change-grade-btn').addEventListener('click', () => {
+  clearInterval(timerInterval);
+  show('screen-home');
+});
+
+buildGradeGrid();
+</script>
